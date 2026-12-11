@@ -69,6 +69,7 @@
             placeholder="Buscar por nombre, categoría o SKU..." oninput="renderProductosList()" />
         </div>
         <button class="btn btn-primary btn-sm" onclick="abrirModalProducto()">+ Nuevo producto</button>
+        <button class="btn btn-sm" onclick="abrirModalMargenCategoria()">Ajustar margen por categoría</button>
         <button class="btn btn-sm" onclick="abrirModalExportar()">Exportar precios</button>
         <label class="btn btn-sm" title="Restaura solo los productos de un backup JSON sin tocar insumos ni otros datos">
           ↑ Restaurar productos
@@ -306,6 +307,41 @@
           <span class="costo-label">Descuento distribuidor</span><span class="costo-valor" id="mc-desc-distrib">-</span>
         </div>
         <div class="costo-fila costo-fila-precio"><span class="costo-label">Precio distribuidor</span><span class="costo-valor" id="mc-precio-distrib">-</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Modal ajustar margen por categoría ── -->
+<div class="modal-overlay-producto" id="modal-margen-cat" style="display:none" onclick="cerrarModalMargenCategoria(event)">
+  <div class="modal-producto-content" style="max-width:760px;">
+    <div class="modal-producto-header">
+      <h3>Ajustar margen por categoría</h3>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalMargenCategoria()">&times;</button>
+    </div>
+    <div class="modal-producto-body">
+      <div class="form-group">
+        <label>Categorías a ajustar</label>
+        <div id="margen-cat-list" class="export-checkboxes"></div>
+      </div>
+      <div class="masivo-controles">
+        <div class="form-group">
+          <label for="margen-cat-valor">Margen consumidor (%)</label>
+          <input type="number" id="margen-cat-valor" value="45" min="0" max="99" step="any" />
+        </div>
+        <div class="form-group">
+          <label for="margen-cat-markup-min">Markup mínimo (%)</label>
+          <input type="number" id="margen-cat-markup-min" value="50" min="0" step="any" />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button class="btn btn-primary" onclick="previsualizarMargenCategoria()">Previsualizar</button>
+        </div>
+      </div>
+      <p id="margen-cat-aviso" style="font-size:.85rem;color:var(--text-3);"></p>
+      <div id="margen-cat-preview" style="max-height:320px;overflow:auto;"></div>
+      <div class="form-actions" style="margin-top:.75rem;">
+        <button class="btn btn-primary" id="margen-cat-aplicar" style="display:none" onclick="aplicarMargenCategoria()">Aplicar</button>
+        <button class="btn" onclick="cerrarModalMargenCategoria()">Cancelar</button>
       </div>
     </div>
   </div>

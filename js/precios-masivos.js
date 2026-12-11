@@ -102,6 +102,81 @@ function previsualizarAjusteProductos(productos, modo, valor, campo, insumos) {
   });
 }
 
+// ── Margen objetivo por categoría ─────────────────────────────────────────────
+
+/**
+ * Margen (sobre precio) mínimo equivalente a un markup (sobre costo) mínimo.
+ * markup 50% → margen 33,33%.
+ */
+function margenMinimoParaMarkup(markupMin) {
+  return (markupMin / (100 + markupMin)) * 100;
+}
+
+/** Margen efectivo: el objetivo, subido si hace falta para respetar el markup mínimo. */
+function margenEfectivoConPiso(margenObjetivo, markupMin) {
+  return Math.min(99, Math.max(margenObjetivo, margenMinimoParaMarkup(markupMin)));
+}
+
+function categoriaDeProducto(p) {
+  return (p.categoria || '').trim() || 'Sin categoría';
+}
+
+/**
+ * Previsualiza fijar el margen consumidor de los productos de las categorías
+ * indicadas. No persiste. Los productos sin costo se devuelven con omitido=true.
+ */
+function previsualizarMargenPorCategoria(productos, insumos, categorias, margenObjetivo, markupMin) {
+  const margenFinal = margenEfectivoConPiso(margenObjetivo, markupMin);
+  return productos
+    .filter(p => categorias.indexOf(categoriaDeProducto(p)) >= 0)
+    .map(p => {
+      const costo = calcularCostoTotal(p, insumos, productos);
+      let precioActual = 0;
+      try { precioActual = calcularResumen(p, insumos, productos).precioFinal; } catch (_) {}
+      const base = {
+        id: p.id, nombre: p.nombre, sku: p.sku || '—', categoria: categoriaDeProducto(p),
+        costo, precioActual, margenActual: p.margenConsumidor ?? p.margenDeseado ?? 45
+      };
+      if (!(costo > 0)) return { ...base, omitido: true, precioNuevo: precioActual, margenNuevo: base.margenActual, markupNuevo: 0 };
+      const precioNuevo = precioDesdeMargen(costo, margenFinal);
+      return { ...base, omitido: false, precioNuevo, margenNuevo: margenFinal,
+               markupNuevo: calcularMarkupImplicito(costo, precioNuevo) };
+    });
+}
+
+/**
+ * Aplica el margen a los productos indicados (ids). Reemplaza también el piso
+ * (precioFinal) — si no, un precio viejo más alto seguiría pisando al nuevo.
+ * Aborta antes de guardar si algún markup resultara menor al mínimo.
+ */
+function aplicarMargenPorCategoria(ids, margenObjetivo, markupMin) {
+  const AD = window.AppData;
+  const margenFinal = margenEfectivoConPiso(margenObjetivo, markupMin);
+  const cambios = [];
+  ids.forEach(id => {
+    const p = AD.productos.find(x => x.id === id);
+    if (!p) return;
+    const costo = calcularCostoTotal(p, AD.insumos, AD.productos);
+    if (!(costo > 0)) return;
+    const precio = precioDesdeMargen(costo, margenFinal);
+    const markup = calcularMarkupImplicito(costo, precio);
+    if (markup < markupMin - 1e-9) throw new Error('Markup menor al mínimo en "' + p.nombre + '". No se guardó nada.');
+    cambios.push({ p, precio, markup });
+  });
+  const ahora = new Date().toISOString();
+  cambios.forEach(({ p, precio, markup }) => {
+    p.modoConsumidor     = 'margen';
+    p.margenConsumidor   = margenFinal;
+    p.margenDeseado      = margenFinal; // retrocompat
+    p.precioFinal        = precio;
+    p.markup             = markup;
+    p.precioDistribuidor = precio * (1 - (p.margenDistribuidor ?? 20) / 100);
+    p.fechaActualizacion = ahora;
+  });
+  saveData(AD);
+  return cambios.length;
+}
+
 // ── Aplicación a insumos (modifica AppData y persiste) ────────────────────────
 
 function aplicarAjusteInsumos(ids, modo, valor) {

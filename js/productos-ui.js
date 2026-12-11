@@ -529,6 +529,52 @@ function seleccionarTodosProductos(est) { document.querySelectorAll('.cb-product
 function aplicarMasivoProductos() { var ids = Array.from(document.querySelectorAll('.cb-producto:checked')).map(function(cb) { return cb.dataset.id; }); if (ids.length === 0) { alert('Seleccioná al menos un producto.'); return; } var campo = document.getElementById('masivo-prod-campo').value; var modo = document.getElementById('masivo-prod-modo').value; var valor = parseFloat(document.getElementById('masivo-prod-valor').value); if (!confirm('Aplicar a ' + ids.length + ' producto(s)?')) return; aplicarAjusteProductos(ids, modo, valor, campo); limpiarMasivoProductos(); renderProductosList(); }
 function limpiarMasivoProductos() { document.getElementById('masivo-prod-preview').innerHTML = ''; document.getElementById('masivo-prod-acciones').style.display = 'none'; document.getElementById('masivo-prod-valor').value = ''; _previstaProductos = []; }
 
+// ── Ajustar margen por categoría ────────────────────────────────────────────
+
+function abrirModalMargenCategoria() {
+  var lista = getProductos(); if (lista.length === 0) { alert('No hay productos.'); return; }
+  var cats = {}; lista.forEach(function(p) { var c = categoriaDeProducto(p); cats[c] = (cats[c] || 0) + 1; });
+  var ord = Object.keys(cats).sort(function(a, b) { if (a === 'Sin categoría') return 1; if (b === 'Sin categoría') return -1; return a.localeCompare(b, 'es'); });
+  document.getElementById('margen-cat-list').innerHTML = ord.map(function(c) { return '<label class="export-cb-label"><input type="checkbox" class="cb-margen-cat" value="' + escapar(c) + '">' + escapar(c) + ' <span class="badge-cat-count">' + cats[c] + '</span></label>'; }).join('');
+  limpiarMargenCategoria();
+  document.getElementById('modal-margen-cat').classList.add('activo');
+}
+function cerrarModalMargenCategoria(e) { if (!e || e.target === document.getElementById('modal-margen-cat')) document.getElementById('modal-margen-cat').classList.remove('activo'); }
+function limpiarMargenCategoria() { document.getElementById('margen-cat-preview').innerHTML = ''; document.getElementById('margen-cat-aviso').textContent = ''; document.getElementById('margen-cat-aplicar').style.display = 'none'; }
+function _leerMargenCategoria() {
+  var cats = Array.from(document.querySelectorAll('.cb-margen-cat:checked')).map(function(cb) { return cb.value; });
+  var margen = parseFloat(document.getElementById('margen-cat-valor').value);
+  var mk = parseFloat(document.getElementById('margen-cat-markup-min').value);
+  if (cats.length === 0) { alert('Elegí al menos una categoría.'); return null; }
+  if (isNaN(margen) || margen < 0 || margen >= 100) { alert('El margen debe estar entre 0 y 99.'); return null; }
+  if (isNaN(mk) || mk < 0) { alert('El markup mínimo debe ser un número positivo.'); return null; }
+  return { cats: cats, margen: margen, mk: mk };
+}
+function previsualizarMargenCategoria() {
+  var d = _leerMargenCategoria(); if (!d) return;
+  var filas = previsualizarMargenPorCategoria(window.AppData.productos, window.AppData.insumos, d.cats, d.margen, d.mk);
+  var mf = margenEfectivoConPiso(d.margen, d.mk);
+  document.getElementById('margen-cat-aviso').textContent = mf > d.margen
+    ? 'El markup mínimo de ' + formatNum(d.mk) + '% exige un margen de al menos ' + formatNum(mf) + '%: se usa ese valor en lugar de ' + formatNum(d.margen) + '%.'
+    : 'Margen ' + formatNum(mf) + '% ⇒ markup ' + formatNum(mf / (100 - mf) * 100) + '% (mínimo ' + formatNum(d.mk) + '%, equivale a margen ' + formatNum(margenMinimoParaMarkup(d.mk)) + '%).';
+  var html = '<table class="tabla tabla-preview"><thead><tr><th>SKU</th><th>Producto</th><th>Categoría</th><th class="td-num">Costo</th><th class="td-num">Precio actual</th><th class="td-num">Precio nuevo</th><th class="td-num">Margen</th><th class="td-num">Markup</th></tr></thead><tbody>' +
+    filas.map(function(f) {
+      if (f.omitido) return '<tr><td><span class="sku-tag">' + escapar(f.sku) + '</span></td><td>' + escapar(f.nombre) + '</td><td>' + escapar(f.categoria) + '</td><td colspan="5" style="color:var(--text-3)">Omitido: sin costo cargado</td></tr>';
+      var dlt = f.precioNuevo - f.precioActual; var cl = dlt > 0 ? 'delta-pos' : dlt < 0 ? 'delta-neg' : 'delta-neu';
+      return '<tr data-id="' + escapar(f.id) + '"><td><span class="sku-tag">' + escapar(f.sku) + '</span></td><td>' + escapar(f.nombre) + '</td><td>' + escapar(f.categoria) + '</td><td class="td-num">' + formatNum(f.costo) + '</td><td class="td-num">' + formatNum(f.precioActual) + '</td><td class="' + cl + '">' + formatNum(f.precioNuevo) + '</td><td class="td-num">' + formatNum(f.margenNuevo) + '%</td><td class="td-num">' + formatNum(f.markupNuevo) + '%</td></tr>';
+    }).join('') + '</tbody></table>';
+  document.getElementById('margen-cat-preview').innerHTML = html;
+  document.getElementById('margen-cat-aplicar').style.display = filas.some(function(f) { return !f.omitido; }) ? 'inline-block' : 'none';
+}
+function aplicarMargenCategoria() {
+  var d = _leerMargenCategoria(); if (!d) return;
+  var ids = previsualizarMargenPorCategoria(window.AppData.productos, window.AppData.insumos, d.cats, d.margen, d.mk).filter(function(f) { return !f.omitido; }).map(function(f) { return f.id; });
+  if (ids.length === 0) return;
+  if (!confirm('Se va a modificar el precio de ' + ids.length + ' producto(s). Los precios actuales se reemplazan. ¿Continuar?')) return;
+  try { var n = aplicarMargenPorCategoria(ids, d.margen, d.mk); cerrarModalMargenCategoria(); renderProductosList(); alert(n + ' producto(s) actualizados.'); }
+  catch (err) { alert('Error: ' + err.message); }
+}
+
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
 function mostrarErrorProducto(msg) { var e = document.getElementById('form-producto-error'); e.textContent = msg; e.style.display = 'flex'; }
