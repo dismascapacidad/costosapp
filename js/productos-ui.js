@@ -50,13 +50,15 @@ function _productoDesdeForm() {
   };
 }
 
-function recalcularDesdeForm() {
+// `preservar`: id del campo de precio que el usuario está escribiendo. No se
+// sobrescribe mientras tipea (si no, cada tecla se pisaba con el valor calculado).
+function recalcularDesdeForm(preservar) {
   var p = _productoDesdeForm();
   var r;
   try { r = calcularResumen(p, window.AppData.insumos, window.AppData.productos); } catch(e) { return; }
 
-  _setSilently('campo-precio-final',        r.precioFinal      > 0 ? fmtN(r.precioFinal)      : '');
-  _setSilently('campo-precio-distribuidor', r.precioDistribuidor > 0 ? fmtN(r.precioDistribuidor) : '');
+  if (preservar !== 'campo-precio-final')        _setSilently('campo-precio-final',        r.precioFinal      > 0 ? fmtN(r.precioFinal)      : '');
+  if (preservar !== 'campo-precio-distribuidor') _setSilently('campo-precio-distribuidor', r.precioDistribuidor > 0 ? fmtN(r.precioDistribuidor) : '');
 
   var markupEl = document.getElementById('markup-info-valor');
   var hC = document.getElementById('hint-consumidor');
@@ -76,18 +78,25 @@ function recalcularDesdeForm() {
 
 function alCambiarMargenConsumidor() { recalcularDesdeForm(); }
 function alCambiarPrecioFinal() {
-  // Convierte el precio escrito a margen y actualiza el campo de margen
+  // Convierte el precio escrito a margen y actualiza el campo de margen.
+  // El campo de precio no se toca mientras el usuario escribe.
   var precioEsperado = parseFloat(document.getElementById('campo-precio-final').value) || 0;
+  var aviso = '';
   if (precioEsperado > 0) {
     try {
       var p = _productoDesdeForm();
       var costoTotal = calcularCostoTotal(p, window.AppData.insumos, window.AppData.productos);
-      if (costoTotal > 0 && precioEsperado > costoTotal) {
-        _setSilently('campo-margen-consumidor', fmtN(margenDesdePrecio(costoTotal, precioEsperado)));
+      if (costoTotal <= 0) {
+        aviso = 'Cargá insumos o mano de obra: sin costo no se puede calcular el margen.';
+      } else if (precioEsperado <= costoTotal) {
+        aviso = 'El precio (ARS ' + formatNum(precioEsperado) + ') es menor o igual al costo (ARS ' + formatNum(costoTotal) + '): no se actualiza el margen.';
+      } else {
+        _setSilently('campo-margen-consumidor', fmtN6(margenDesdePrecio(costoTotal, precioEsperado)));
       }
     } catch(e) {}
   }
-  recalcularDesdeForm();
+  recalcularDesdeForm('campo-precio-final');
+  if (aviso) document.getElementById('hint-consumidor').textContent = aviso;
 }
 function alCambiarMargenDistribuidor() { recalcularDesdeForm(); }
 function alCambiarPrecioDistribuidor() {
@@ -96,11 +105,13 @@ function alCambiarPrecioDistribuidor() {
   var precioFinal   = parseFloat(document.getElementById('campo-precio-final').value) || 0;
   if (precioDistrib > 0 && precioFinal > 0 && precioDistrib < precioFinal) {
     try {
-      _setSilently('campo-margen-distribuidor', fmtN(margenDistribDesdePrecio(precioFinal, precioDistrib)));
+      _setSilently('campo-margen-distribuidor', fmtN6(margenDistribDesdePrecio(precioFinal, precioDistrib)));
     } catch(e) {}
   }
-  recalcularDesdeForm();
+  recalcularDesdeForm('campo-precio-distribuidor');
 }
+// Al salir del campo, se muestra el valor normalizado (redondeado a 2 decimales)
+function normalizarPreciosForm() { recalcularDesdeForm(); }
 
 function _badges() {
   var cons  = document.getElementById('badge-modo-cons-margen');
@@ -582,6 +593,7 @@ function ocultarErrorProducto() { document.getElementById('form-producto-error')
 function mostrarErrorLineas(msg) { var e = document.getElementById('lineas-insumos-error'); e.textContent = msg; e.style.display = 'flex'; }
 function ocultarErrorLineas() { document.getElementById('lineas-insumos-error').style.display = 'none'; }
 function formatNum(n) { return Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmtN6(n) { var v = Number(n); return isNaN(v) ? '' : String(Math.round(v * 1000000) / 1000000); }
 function fmtN(n) { var v = Number(n); return isNaN(v) ? '' : String(Math.round(v * 10000) / 10000); }
 function escapar(str) { return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function handleImport(event) { var f = event.target.files[0]; if (!f) return; importData(f).then(function() { alert('Importado.'); location.reload(); }).catch(function(e) { alert(e.message); }); }

@@ -179,7 +179,7 @@
                 Margen sobre venta (%)
                 <span class="modo-activo-badge" id="badge-modo-cons-margen" style="display:none">activo</span>
               </label>
-              <input type="number" id="campo-margen-consumidor" min="0" max="99" step="0.1"
+              <input type="number" id="campo-margen-consumidor" min="0" max="99" step="any"
                 placeholder="45" oninput="alCambiarMargenConsumidor()" />
             </div>
             <div class="precio-duo-sep">&harr;</div>
@@ -188,8 +188,8 @@
                 Precio de venta (ARS)
                 <span class="modo-activo-badge" id="badge-modo-cons-precio" style="display:none">activo</span>
               </label>
-              <input type="number" id="campo-precio-final" min="0" step="0.01"
-                placeholder="calculado" oninput="alCambiarPrecioFinal()" />
+              <input type="number" id="campo-precio-final" min="0" step="any"
+                placeholder="calculado" oninput="alCambiarPrecioFinal()" onchange="normalizarPreciosForm()" />
             </div>
           </div>
           <div class="markup-info-display">
@@ -211,7 +211,7 @@
                 Descuento sobre precio final (%)
                 <span class="modo-activo-badge" id="badge-modo-dist-margen" style="display:none">activo</span>
               </label>
-              <input type="number" id="campo-margen-distribuidor" min="0" max="99" step="0.1"
+              <input type="number" id="campo-margen-distribuidor" min="0" max="99" step="any"
                 placeholder="20" oninput="alCambiarMargenDistribuidor()" />
             </div>
             <div class="precio-duo-sep">&harr;</div>
@@ -220,8 +220,8 @@
                 Precio distribuidor (ARS)
                 <span class="modo-activo-badge" id="badge-modo-dist-precio" style="display:none">activo</span>
               </label>
-              <input type="number" id="campo-precio-distribuidor" min="0" step="0.01"
-                placeholder="calculado" oninput="alCambiarPrecioDistribuidor()" />
+              <input type="number" id="campo-precio-distribuidor" min="0" step="any"
+                placeholder="calculado" oninput="alCambiarPrecioDistribuidor()" onchange="normalizarPreciosForm()" />
             </div>
           </div>
           <p class="precio-hint" id="hint-distribuidor"></p>
