@@ -344,6 +344,21 @@
   font-size: .85rem;
 }
 
+/* ── Modal ajustar margen por categoría ──
+   Los checkboxes no pueden ir dentro de .form-group: esa regla aplica
+   appearance:none a todos los inputs y los deja sin tilde visible. */
+.margen-cat-grupo { margin-bottom: 1rem; }
+.margen-cat-titulo {
+  display: block;
+  margin-bottom: .4rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-3);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 /* ── Modal exportar ── */
 .export-seleccion-box {
   margin-top: .75rem;
