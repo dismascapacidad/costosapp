@@ -14,6 +14,7 @@
  *   tipoCambio:      number,   // tasa usada al crear (ARS por USD); 0 si moneda=ARS
  *   descuento:       number,   // porcentaje 0-100
  *   costoEnvio:      number,   // en la moneda del presupuesto
+ *   notas:           string,   // notas adicionales (texto libre, opcional)
  *   lineas:          [{ productoId, cantidad, precioUnitario, subtotal }],
  *   subtotalLineas:  number,
  *   montoDescuento:  number,
@@ -138,6 +139,7 @@ function crearPresupuesto(campos, productos, insumos) {
     tipoCambio:      moneda === 'USD' ? tipoCambio : 0,
     descuento:       d,
     costoEnvio:      ce,
+    notas:           (campos.notas || '').trim(),
     lineas:          lineas,
     subtotalLineas:  totales.subtotalLineas,
     montoDescuento:  totales.montoDescuento,
@@ -201,6 +203,7 @@ function actualizarPresupuesto(id, campos, productos, insumos) {
     tipoCambio:      moneda === 'USD' ? tipoCambio : 0,
     descuento:       d,
     costoEnvio:      ce,
+    notas:           (campos.notas || '').trim(),
     lineas:          lineas,
     subtotalLineas:  totales.subtotalLineas,
     montoDescuento:  totales.montoDescuento,
