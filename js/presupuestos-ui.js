@@ -611,6 +611,7 @@ function guardarPresupuesto() {
     tipoDolar:   monedaActual === 'USD' ? tipoDolarActual : null,
     tipoCambio:  monedaActual === 'USD' ? tipoCambioActual : 0,
     descuento:   document.getElementById('campo-descuento').value,
+    notas:       document.getElementById('campo-notas').value,
     // El campo de envío siempre se ingresa en ARS; convertir a la moneda del presupuesto.
     costoEnvio:  _convertirPrecio(parseFloat(document.getElementById('campo-envio').value) || 0),
     lineasBase:  lineasPresupTemp.map(function(l) {
@@ -655,6 +656,7 @@ function abrirEdicionPresupuesto(id) {
   document.getElementById('campo-validez').value        = p.validezDias || 15;
   document.getElementById('campo-descuento').value      = p.descuento   || 0;
   document.getElementById('campo-envio').value          = p.costoEnvio  || 0;
+  document.getElementById('campo-notas').value          = p.notas       || '';
 
   // ── Cliente ─────────────────────────────────────────────────────────────────
   var clienteEncontrado = _clientesParaDropdown.find(function(c) {
@@ -750,6 +752,7 @@ function limpiarFormPresupuesto() {
   document.getElementById('campo-validez').value   = '15';
   document.getElementById('campo-envio').value     = '0';
   document.getElementById('campo-descuento').value = '0';
+  document.getElementById('campo-notas').value     = '';
   lineasPresupTemp  = [];
   tipoClienteActual = 'consumidor';
   monedaActual      = 'ARS';
@@ -955,6 +958,14 @@ function mostrarDetallePresupuesto(id) {
 
   html += '</tbody></table></div>';
 
+  // Notas adicionales
+  if (p.notas) {
+    html += '<div class="detalle-seccion">';
+    html += '<h4>Notas adicionales</h4>';
+    html += '<div style="white-space:pre-wrap;line-height:1.5;">' + escapar(p.notas) + '</div>';
+    html += '</div>';
+  }
+
   // Totales
   html += '<div class="detalle-seccion">';
   html += '<h4>Totales</h4>';
@@ -1093,6 +1104,15 @@ function _exportarPresupExcel(id) {
   data.push(['', '', '', 'Costo de envío:', p.costoEnvio || 0]);
   data.push(['', '', '', 'TOTAL ' + simX + ':', p.total || 0]);
 
+  // Notas adicionales
+  if (p.notas) {
+    data.push([]);
+    data.push(['Notas adicionales:']);
+    String(p.notas).split(/\r?\n/).forEach(function(linea) {
+      data.push([linea]);
+    });
+  }
+
   // Crear Excel
   var ws = XLSX.utils.aoa_to_sheet(data);
 
@@ -1160,6 +1180,9 @@ function _exportarPresupPDF(id) {
       '.bloque-totales table{margin:0;}' +
       '.bloque-totales td{border-bottom:none;font-weight:500;}' +
       '.total-final td{font-size:1.1rem;font-weight:700;border-top:2px solid #333;padding-top:8px;}' +
+      '.notas{margin-top:1.25rem;page-break-inside:avoid;}' +
+      '.notas h2{font-size:0.9rem;margin:0 0 0.35rem;}' +
+      '.notas div{white-space:pre-wrap;line-height:1.5;border:1px solid #ddd;border-radius:4px;padding:8px 10px;background:#fafafa;}' +
       '.footer{margin-top:2rem;font-size:0.75rem;color:#777;border-top:1px solid #ccc;padding-top:0.5rem;}' +
     '</style></head><body>' +
     '<h1>PRESUPUESTO N° ' + String(p.numero).padStart(4,'0') + '</h1>' +
@@ -1190,6 +1213,7 @@ function _exportarPresupPDF(id) {
       '</tbody>' +
     '</table>' +
     '</div>' +
+    (p.notas ? '<div class="notas"><h2>Notas adicionales</h2><div>' + escapar(p.notas) + '</div></div>' : '') +
     '<div class="footer">Presupuesto generado por CostosApp — Dismascapacidad</div>' +
     '</body></html>';
 
